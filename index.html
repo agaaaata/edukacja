@@ -1,0 +1,1341 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Szeregi Fouriera — Interaktywna Podróż Przez Harmonię</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --bg-elevated: #0f172a;
+      --card: rgba(15, 23, 42, 0.78);
+      --border: rgba(148, 163, 184, 0.16);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --cyan: #38bdf8;
+      --purple: #a855f7;
+      --pink: #ec4899;
+      --amber: #f59e0b;
+      --green: #10b981;
+      --gradient: linear-gradient(135deg, #38bdf8, #a855f7, #ec4899);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    body {
+      overflow-x: hidden;
+      line-height: 1.6;
+    }
+
+    /* Pasek postępu czytania */
+    #scroll-progress {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 3px;
+      width: 0%;
+      background: var(--gradient);
+      z-index: 1001;
+      transition: width 0.1s linear;
+    }
+
+    /* Nawigacja */
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      background: rgba(7, 11, 20, 0.85);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 1.15rem;
+      letter-spacing: -0.02em;
+      text-decoration: none;
+      color: var(--text);
+    }
+
+    .brand-badge {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: var(--gradient);
+      display: grid;
+      place-items: center;
+      font-family: "Times New Roman", serif;
+      font-size: 1.2rem;
+      color: #fff;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 8px;
+      list-style: none;
+    }
+
+    .nav-links a {
+      text-decoration: none;
+      color: var(--muted);
+      font-size: 0.9rem;
+      font-weight: 500;
+      padding: 7px 13px;
+      border-radius: 8px;
+      transition: 0.2s;
+    }
+
+    .nav-links a:hover,
+    .nav-links a.active {
+      color: var(--text);
+      background: rgba(56, 189, 248, 0.12);
+    }
+
+    .burger {
+      display: none;
+      background: none;
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 1.2rem;
+      cursor: pointer;
+    }
+
+    @media (max-width: 820px) {
+      .burger {
+        display: block;
+      }
+      .nav-links {
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+        background: #0b1120;
+        border-bottom: 1px solid var(--border);
+        flex-direction: column;
+        padding: 14px 20px;
+        display: none;
+      }
+      .nav-links.open {
+        display: flex;
+      }
+    }
+
+    /* Sekcja powitalna (Hero) */
+    .hero {
+      position: relative;
+      min-height: 84vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 60px 20px;
+      overflow: hidden;
+      border-bottom: 1px solid var(--border);
+    }
+
+    #hero-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      opacity: 0.65;
+    }
+
+    .hero-overlay {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at center, transparent 15%, var(--bg) 92%);
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    .hero-content {
+      position: relative;
+      z-index: 2;
+      max-width: 800px;
+    }
+
+    .pill {
+      display: inline-block;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: var(--cyan);
+      font-size: 0.82rem;
+      font-weight: 600;
+      margin-bottom: 18px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .hero h1 {
+      font-size: clamp(2.2rem, 5vw, 3.8rem);
+      font-weight: 800;
+      line-height: 1.12;
+      letter-spacing: -0.03em;
+      margin-bottom: 18px;
+    }
+
+    .gradient-text {
+      background: var(--gradient);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .hero p {
+      font-size: clamp(1rem, 2vw, 1.2rem);
+      color: var(--muted);
+      max-width: 650px;
+      margin: 0 auto 30px;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 14px;
+    }
+
+    .btn-primary {
+      background: var(--gradient);
+      color: #fff;
+      font-weight: 700;
+      padding: 13px 26px;
+      border-radius: 12px;
+      text-decoration: none;
+      border: none;
+      cursor: pointer;
+      font-size: 0.98rem;
+      box-shadow: 0 10px 28px rgba(168, 85, 247, 0.3);
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 34px rgba(56, 189, 248, 0.4);
+    }
+
+    .btn-secondary {
+      background: rgba(30, 41, 59, 0.8);
+      color: var(--text);
+      font-weight: 600;
+      padding: 13px 24px;
+      border-radius: 12px;
+      text-decoration: none;
+      border: 1px solid var(--border);
+      cursor: pointer;
+      font-size: 0.98rem;
+      transition: 0.2s;
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--cyan);
+      background: rgba(56, 189, 248, 0.1);
+    }
+
+    /* Kontenery sekcji */
+    section {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 76px 20px;
+    }
+
+    .section-header {
+      margin-bottom: 36px;
+      max-width: 720px;
+    }
+
+    .section-tag {
+      color: var(--purple);
+      font-weight: 700;
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    .section-header h2 {
+      font-size: clamp(1.7rem, 3.2vw, 2.4rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 10px;
+    }
+
+    .section-header p {
+      color: var(--muted);
+      font-size: 1.02rem;
+    }
+
+    /* Animacja wejścia sekcji */
+    .reveal {
+      opacity: 0;
+      transform: translateY(24px);
+      transition: opacity 0.65s ease, transform 0.65s ease;
+    }
+
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Karty szklane */
+    .glass-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 24px;
+      backdrop-filter: blur(12px);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 22px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 900px) {
+      .grid-2 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Suwaki i kontrolki */
+    .control-group {
+      margin-bottom: 18px;
+    }
+
+    .control-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.9rem;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+
+    .control-val {
+      color: var(--cyan);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--cyan);
+      cursor: pointer;
+      height: 6px;
+      border-radius: 4px;
+      background: #1e293b;
+    }
+
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .chip {
+      background: #0b1120;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 7px 13px;
+      border-radius: 9px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .chip:hover {
+      color: var(--text);
+      border-color: var(--cyan);
+    }
+
+    .chip.active {
+      background: rgba(56, 189, 248, 0.16);
+      color: var(--cyan);
+      border-color: var(--cyan);
+    }
+
+    canvas.sim-canvas {
+      width: 100%;
+      height: 360px;
+      background: #060a12;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      display: block;
+    }
+
+    /* Interaktywny wzór matematyczny */
+    .formula-box {
+      background: #060a12;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 26px 20px;
+      text-align: center;
+      margin-top: 26px;
+    }
+
+    .formula-main {
+      font-family: "Cambria Math", "Times New Roman", serif;
+      font-size: clamp(1.2rem, 2.8vw, 1.85rem);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .f-term {
+      padding: 6px 12px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .f-term:hover,
+    .f-term.active {
+      background: rgba(168, 85, 247, 0.16);
+      border-color: var(--purple);
+      color: #fff;
+    }
+
+    .formula-desc {
+      color: var(--muted);
+      font-size: 0.95rem;
+      max-width: 680px;
+      margin: 0 auto;
+      min-height: 48px;
+    }
+
+    /* Syntezator harmonicznych */
+    .harmonics-grid {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 10px;
+      margin: 18px 0;
+    }
+
+    @media (max-width: 640px) {
+      .harmonics-grid {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+
+    .harm-col {
+      background: #060a12;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 6px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .harm-col span {
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .harm-col strong {
+      font-size: 0.82rem;
+      color: var(--cyan);
+    }
+
+    .dual-canvas {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 780px) {
+      .dual-canvas {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Karty zastosowań */
+    .apps-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 18px;
+    }
+
+    .app-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px;
+      transition: transform 0.25s, border-color 0.25s;
+    }
+
+    .app-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--cyan);
+    }
+
+    .app-icon {
+      font-size: 1.8rem;
+      margin-bottom: 12px;
+      display: inline-block;
+    }
+
+    .app-card h3 {
+      font-size: 1.1rem;
+      margin-bottom: 8px;
+    }
+
+    .app-card p {
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    /* Quiz */
+    .quiz-item {
+      margin-bottom: 22px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .quiz-item:last-child {
+      border-bottom: none;
+      margin-bottom: 0;
+      padding-bottom: 0;
+    }
+
+    .quiz-q {
+      font-weight: 700;
+      margin-bottom: 12px;
+      font-size: 1.02rem;
+    }
+
+    .quiz-opts {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+    }
+
+    .quiz-opt {
+      background: #0b1120;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 11px 14px;
+      border-radius: 10px;
+      text-align: left;
+      cursor: pointer;
+      font-size: 0.92rem;
+      transition: 0.2s;
+    }
+
+    .quiz-opt:hover {
+      border-color: var(--cyan);
+    }
+
+    .quiz-opt.correct {
+      background: rgba(16, 185, 129, 0.18);
+      border-color: var(--green);
+      color: #6ee7b7;
+    }
+
+    .quiz-opt.wrong {
+      background: rgba(239, 68, 68, 0.18);
+      border-color: #ef4444;
+      color: #fca5a5;
+    }
+
+    .quiz-feedback {
+      margin-top: 8px;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    footer {
+      text-align: center;
+      padding: 36px 20px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+  <div id="scroll-progress"></div>
+
+  <nav>
+    <div class="nav-inner">
+      <a href="#top" class="brand">
+        <span class="brand-badge">ℱ</span>
+        <span>FourierLab</span>
+      </a>
+      <button class="burger" id="burgerBtn" aria-label="Menu">☰</button>
+      <ul class="nav-links" id="navLinks">
+        <li><a href="#intuicja">1. Intuicja</a></li>
+        <li><a href="#epicykle">2. Epicykle 2D</a></li>
+        <li><a href="#syntezator">3. Widmo i Dźwięk</a></li>
+        <li><a href="#zastosowania">4. Zastosowania</a></li>
+        <li><a href="#quiz">5. Quiz</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <!-- BANER POWITALNY -->
+  <header class="hero" id="top">
+    <canvas id="hero-canvas"></canvas>
+    <div class="hero-overlay"></div>
+    <div class="hero-content">
+      <span class="pill">Interaktywna Matematyka i Fizyka Fal</span>
+      <h1>Każdy złożony sygnał to <span class="gradient-text">symfonia prostych fal</span></h1>
+      <p>
+        Odkryj Szeregi Fouriera — jedno z najważniejszych odkryć w historii nauki. Zobacz, jak obracające się okręgi rysują dowolne kształty, a suma czystych tonów tworzy barwę muzyki i kompresję obrazu.
+      </p>
+      <div class="hero-actions">
+        <a href="#epicykle" class="btn-primary">Uruchom Laboratorium Epicykli</a>
+        <a href="#intuicja" class="btn-secondary">Zacznij od podstaw</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- SEKCJA 1: INTUICJA I WZÓR -->
+  <section id="intuicja" class="reveal">
+    <div class="section-header">
+      <span class="section-tag">Rozdział 01 · Geometria ruchu</span>
+      <h2>Od ruchu po okręgu do fali sinusoidalnej</h2>
+      <p>
+        Każda składowa szeregu Fouriera to punkt obracający się jednostajnie po okręgu (fazor). Jego rzut pionowy na oś czasu kreśli czystą sinusoidę. Zmień parametry poniżej, aby zobaczyć ich wpływ na falę.
+      </p>
+    </div>
+
+    <div class="grid-2 glass-card">
+      <div>
+        <div class="control-group">
+          <div class="control-label">
+            <span>Amplituda (A)</span>
+            <span class="control-val" id="valAmp">1.0</span>
+          </div>
+          <input type="range" id="sliderAmp" min="0.2" max="1.6" step="0.05" value="1.0" />
+        </div>
+
+        <div class="control-group">
+          <div class="control-label">
+            <span>Częstotliwość harmoniczna (n)</span>
+            <span class="control-val" id="valFreq">2 Hz</span>
+          </div>
+          <input type="range" id="sliderFreq" min="1" max="8" step="1" value="2" />
+        </div>
+
+        <div class="control-group">
+          <div class="control-label">
+            <span>Przesunięcie fazowe (φ)</span>
+            <span class="control-val" id="valPhase">0°</span>
+          </div>
+          <input type="range" id="sliderPhase" min="0" max="360" step="5" value="0" />
+        </div>
+
+        <p style="font-size: 0.88rem; color: var(--muted); margin-top: 12px;">
+          <strong>Wskazówka:</strong> Amplituda odpowiada za promień koła, częstotliwość za szybkość obrotu, a faza za kąt startowy.
+        </p>
+      </div>
+
+      <div>
+        <canvas id="phasorCanvas" class="sim-canvas"></canvas>
+      </div>
+    </div>
+
+    <div class="formula-box">
+      <div class="formula-main">
+        <span class="f-term active" data-desc="f(t) oznacza dowolny sygnał okresowy w czasie — może to być dźwięk skrzypiec, napięcie w gniazdku lub kształt fali prostokątnej.">f(t)</span>
+        <span>=</span>
+        <span class="f-term" data-desc="Składowa stała (a₀/2) to średnia wartość sygnału — przesuwa cały wykres w górę lub w dół względem osi poziomej.">a₀/2</span>
+        <span>+</span>
+        <span class="f-term" data-desc="Symbol sumy Σ oznacza dodawanie nieskończenie wielu kolejnych harmonicznych n = 1, 2, 3... o coraz wyższych częstotliwościach.">∑<sub>n=1..∞</sub></span>
+        <span class="f-term" data-desc="Współczynniki aₙ oraz bₙ mówią, jak dużo danej częstotliwości (cosinusa i sinusa) znajduje się w badanym sygnale.">[ aₙ·cos(nω₀t) + bₙ·sin(nω₀t) ]</span>
+      </div>
+      <div class="formula-desc" id="formulaDesc">
+        Kliknij dowolny fragment równania powyżej, aby zobaczyć jego fizyczną i geometryczną interpretację.
+      </div>
+    </div>
+  </section>
+
+  <!-- SEKCJA 2: LABORATORIUM EPICYKLI -->
+  <section id="epicykle" class="reveal">
+    <div class="section-header">
+      <span class="section-tag">Rozdział 02 · Maszyna rysująca Fouriera</span>
+      <h2>Laboratorium Epicykli 2D</h2>
+      <p>
+        Połącz wiele okręgów jeden na drugim (epicykle). Gdy każdy kolejny okrąg obraca się szybciej z odpowiednio dobranym promieniem, ich suma przybliża ostre krawędzie fali prostokątnej lub piłokształtnej.
+      </p>
+    </div>
+
+    <div class="grid-2 glass-card">
+      <div>
+        <div class="control-label"><span>Wybierz kształt fali docelowej:</span></div>
+        <div class="chip-row" id="waveChips">
+          <button class="chip active" data-wave="square">Prostokątna</button>
+          <button class="chip" data-wave="sawtooth">Piłokształtna</button>
+          <button class="chip" data-wave="triangle">Trójkątna</button>
+          <button class="chip" data-wave="pulse">Impulsowa</button>
+        </div>
+
+        <div class="control-group">
+          <div class="control-label">
+            <span>Liczba okręgów / harmonicznych (N)</span>
+            <span class="control-val" id="valN">5</span>
+          </div>
+          <input type="range" id="sliderN" min="1" max="35" step="1" value="5" />
+        </div>
+
+        <div class="control-group">
+          <div class="control-label">
+            <span>Prędkość animacji</span>
+            <span class="control-val" id="valEpiSpeed">1.0×</span>
+          </div>
+          <input type="range" id="sliderEpiSpeed" min="0" max="2.5" step="0.1" value="1.0" />
+        </div>
+
+        <div class="chip-row">
+          <button class="chip active" id="toggleIdeal">Pokaż falę idealną</button>
+          <button class="chip" id="clearWaveBtn">Wyczyść wykres</button>
+        </div>
+
+        <p style="font-size: 0.86rem; color: var(--muted);">
+          Zwróć uwagę na charakterystyczne „rogi” na krawędziach fali prostokątnej przy dużym <strong>N</strong> — to słynne <strong>zjawisko Gibbsa</strong> (przeregulowanie o ok. 9%).
+        </p>
+      </div>
+
+      <div>
+        <canvas id="epicycleCanvas" class="sim-canvas" style="height: 390px;"></canvas>
+      </div>
+    </div>
+  </section>
+
+  <!-- SEKCJA 3: SYNTEZATOR ADDYTYWNY I WIDMO -->
+  <section id="syntezator" class="reveal">
+    <div class="section-header">
+      <span class="section-tag">Rozdział 03 · Dziedzina czasu i częstotliwości</span>
+      <h2>Syntezator Harmonicznych i Analizator Widma</h2>
+      <p>
+        Zbuduj własny sygnał, mieszając 8 pierwszych harmonicznych. Po lewej widzisz kształt fali w czasie, a po prawej jej <strong>widmo częstotliwości</strong>. Możesz też posłuchać wygenerowanego dźwięku!
+      </p>
+    </div>
+
+    <div class="glass-card">
+      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;">
+        <div class="chip-row" style="margin-bottom: 0;" id="synthPresets">
+          <button class="chip active" data-preset="sine">Czysty ton</button>
+          <button class="chip" data-preset="square">Fala prostokątna</button>
+          <button class="chip" data-preset="saw">Fala piłokształtna</button>
+          <button class="chip" data-preset="organ">Organy</button>
+        </div>
+
+        <button class="btn-primary" id="audioBtn" style="padding: 10px 20px; font-size: 0.9rem;">
+          🔊 Włącz dźwięk (220 Hz)
+        </button>
+      </div>
+
+      <div class="harmonics-grid" id="harmonicsGrid"></div>
+
+      <div class="dual-canvas">
+        <div>
+          <div style="font-size: 0.82rem; color: var(--muted); margin-bottom: 6px;">Sygnał wypadkowy w dziedzinie czasu f(t)</div>
+          <canvas id="synthTimeCanvas" class="sim-canvas" style="height: 250px;"></canvas>
+        </div>
+        <div>
+          <div style="font-size: 0.82rem; color: var(--muted); margin-bottom: 6px;">Widmo amplitudowe (słupki harmonicznych)</div>
+          <canvas id="synthSpecCanvas" class="sim-canvas" style="height: 250px;"></canvas>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SEKCJA 4: ZASTOSOWANIA -->
+  <section id="zastosowania" class="reveal">
+    <div class="section-header">
+      <span class="section-tag">Rozdział 04 · Świat rzeczywisty</span>
+      <h2>Gdzie działają Szeregi i Transformata Fouriera?</h2>
+      <p>Bez rozkładu sygnałów na składowe sinusoidalne współczesna cywilizacja cyfrowa nie mogłaby istnieć.</p>
+    </div>
+
+    <div class="apps-grid">
+      <div class="app-card">
+        <span class="app-icon">🎵</span>
+        <h3>Kompresja MP3 i JPEG</h3>
+        <p>Algorytmy odrzucają wysokie harmoniczne, których ludzkie ucho nie słyszy, a oko nie dostrzega, zmniejszając rozmiar plików nawet 10-krotnie.</p>
+      </div>
+      <div class="app-card">
+        <span class="app-icon">🏥</span>
+        <h3>Rezonans Magnetyczny (MRI)</h3>
+        <p>Skaner MRI zbiera dane w przestrzeni częstotliwości (tzw. k-space), a odwrotna transformata Fouriera zamienia je w obraz wnętrza ciała.</p>
+      </div>
+      <div class="app-card">
+        <span class="app-icon">📡</span>
+        <h3>Wi-Fi, 5G i Światłowody</h3>
+        <p>Technologia OFDM dzieli pasmo radiowe na setki ortogonalnych podnośnych harmonicznych, przesyłając gigabity danych bez zakłóceń.</p>
+      </div>
+      <div class="app-card">
+        <span class="app-icon">🌉</span>
+        <h3>Inżynieria i Sejsmologia</h3>
+        <p>Analiza widmowa pozwala wykryć częstotliwości rezonansowe mostów i budynków, chroniąc je przed zniszczeniem podczas trzęsień ziemi.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SEKCJA 5: MINI-QUIZ -->
+  <section id="quiz" class="reveal">
+    <div class="section-header">
+      <span class="section-tag">Rozdział 05 · Sprawdź swoją intuicję</span>
+      <h2>Krótki Quiz z Szeregów Fouriera</h2>
+    </div>
+
+    <div class="glass-card" id="quizContainer">
+      <div class="quiz-item">
+        <div class="quiz-q">1. Które harmoniczne budują idealną falę prostokątną?</div>
+        <div class="quiz-opts">
+          <button class="quiz-opt" data-correct="false">Tylko parzyste (2, 4, 6...)</button>
+          <button class="quiz-opt" data-correct="true">Tylko nieparzyste (1, 3, 5...)</button>
+          <button class="quiz-opt" data-correct="false">Wyłącznie pierwsza harmoniczna</button>
+        </div>
+        <div class="quiz-feedback"></div>
+      </div>
+
+      <div class="quiz-item">
+        <div class="quiz-q">2. Co powoduje dodawanie coraz większej liczby harmonicznych (N → ∞)?</div>
+        <div class="quiz-opts">
+          <button class="quiz-opt" data-correct="true">Dokładniejsze odwzorowanie ostrych krawędzi fali</button>
+          <button class="quiz-opt" data-correct="false">Spadek częstotliwości podstawowej do zera</button>
+          <button class="quiz-opt" data-correct="false">Zamianę sygnału w linię prostą</button>
+        </div>
+        <div class="quiz-feedback"></div>
+      </div>
+
+      <div class="quiz-item">
+        <div class="quiz-q">3. Czym jest zjawisko Gibbsa widoczne na rogach fali prostokątnej?</div>
+        <div class="quiz-opts">
+          <button class="quiz-opt" data-correct="false">Całkowitym zanikiem dźwięku w syntezatorze</button>
+          <button class="quiz-opt" data-correct="true">Charakterystycznym przeregulowaniem (ok. 9%) przy skokach funkcji</button>
+          <button class="quiz-opt" data-correct="false">Błędem zaokrągleń karty graficznej</button>
+        </div>
+        <div class="quiz-feedback"></div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    Interaktywny przewodnik edukacyjny · Szeregi Fouriera i Analiza Harmoniczna
+  </footer>
+
+  <script>
+    /* ================= NAWIGACJA I SCROLL ================= */
+    const burgerBtn = document.getElementById("burgerBtn");
+    const navLinks = document.getElementById("navLinks");
+    burgerBtn.addEventListener("click", () => navLinks.classList.toggle("open"));
+    navLinks.querySelectorAll("a").forEach((a) =>
+      a.addEventListener("click", () => navLinks.classList.remove("open"))
+    );
+
+    const progressBar = document.getElementById("scroll-progress");
+    const sections = document.querySelectorAll("section");
+    const navAnchors = document.querySelectorAll(".nav-links a");
+
+    window.addEventListener("scroll", () => {
+      const scrollTop = window.scrollY;
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      progressBar.style.width = `${(scrollTop / Math.max(docHeight, 1)) * 100}%`;
+
+      let currentId = "";
+      sections.forEach((sec) => {
+        if (scrollTop >= sec.offsetTop - 180) currentId = sec.id;
+      });
+      navAnchors.forEach((a) => {
+        a.classList.toggle("active", a.getAttribute("href") === `#${currentId}`);
+      });
+    });
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) entry.target.classList.add("visible");
+        });
+      },
+      { threshold: 0.12 }
+    );
+    document.querySelectorAll(".reveal").forEach((el) => observer.observe(el));
+
+    /* ================= POMOCNICZA FUNKCJA DPI ================= */
+    function fitCanvas(canvas) {
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      if (canvas.width !== Math.round(rect.width * dpr) || canvas.height !== Math.round(rect.height * dpr)) {
+        canvas.width = Math.round(rect.width * dpr);
+        canvas.height = Math.round(rect.height * dpr);
+      }
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w: rect.width, h: rect.height };
+    }
+
+    /* ================= HERO BANER ANIMACJA ================= */
+    const heroCanvas = document.getElementById("hero-canvas");
+    let heroT = 0;
+
+    function drawHero() {
+      const { ctx, w, h } = fitCanvas(heroCanvas);
+      ctx.clearRect(0, 0, w, h);
+
+      const colors = ["rgba(56, 189, 248, 0.35)", "rgba(168, 85, 247, 0.32)", "rgba(236, 72, 153, 0.25)"];
+      for (let layer = 0; layer < 3; layer++) {
+        ctx.beginPath();
+        ctx.strokeStyle = colors[layer];
+        ctx.lineWidth = 2.2;
+        for (let x = 0; x <= w; x += 6) {
+          const norm = x / w;
+          const y =
+            h * 0.52 +
+            Math.sin(norm * 8 + heroT + layer) * (36 - layer * 6) +
+            Math.sin(norm * 16 - heroT * 1.4) * 14;
+          if (x === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+      heroT += 0.018;
+      requestAnimationFrame(drawHero);
+    }
+    drawHero();
+
+    /* ================= SEKCJA 1: FAZOR -> SINUSOIDA ================= */
+    const phasorCanvas = document.getElementById("phasorCanvas");
+    const sliderAmp = document.getElementById("sliderAmp");
+    const sliderFreq = document.getElementById("sliderFreq");
+    const sliderPhase = document.getElementById("sliderPhase");
+    let phasorTime = 0;
+
+    function drawPhasor() {
+      const { ctx, w, h } = fitCanvas(phasorCanvas);
+      ctx.clearRect(0, 0, w, h);
+
+      const A = parseFloat(sliderAmp.value);
+      const n = parseInt(sliderFreq.value, 10);
+      const phi = (parseFloat(sliderPhase.value) * Math.PI) / 180;
+
+      document.getElementById("valAmp").textContent = A.toFixed(2);
+      document.getElementById("valFreq").textContent = `${n} Hz`;
+      document.getElementById("valPhase").textContent = `${sliderPhase.value}°`;
+
+      const cx = Math.min(130, w * 0.24);
+      const cy = h * 0.5;
+      const baseR = Math.min(62, w * 0.12);
+      const R = baseR * A;
+
+      // Okrąg
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.28)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(cx, cy, R, 0, Math.PI * 2);
+      ctx.stroke();
+
+      const angle = n * phasorTime + phi;
+      const px = cx + R * Math.cos(angle);
+      const py = cy - R * Math.sin(angle);
+
+      // Promień
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(px, py);
+      ctx.stroke();
+
+      // Linia rzutowania
+      const waveStartX = cx + baseR * 1.85;
+      ctx.setLineDash([5, 5]);
+      ctx.strokeStyle = "rgba(236, 72, 153, 0.65)";
+      ctx.beginPath();
+      ctx.moveTo(px, py);
+      ctx.lineTo(waveStartX, py);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Oś pozioma fali
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.2)";
+      ctx.beginPath();
+      ctx.moveTo(waveStartX, cy);
+      ctx.lineTo(w - 20, cy);
+      ctx.stroke();
+
+      // Fala sinusoidalna
+      ctx.strokeStyle = "#a855f7";
+      ctx.lineWidth = 2.8;
+      ctx.beginPath();
+      const waveW = w - waveStartX - 20;
+      for (let i = 0; i <= waveW; i += 2) {
+        const tOffset = (i / Math.max(waveW, 1)) * Math.PI * 2;
+        const y = cy - R * Math.sin(angle - tOffset);
+        if (i === 0) ctx.moveTo(waveStartX + i, y);
+        else ctx.lineTo(waveStartX + i, y);
+      }
+      ctx.stroke();
+
+      // Punkty
+      ctx.fillStyle = "#ec4899";
+      ctx.beginPath();
+      ctx.arc(px, py, 5.5, 0, Math.PI * 2);
+      ctx.arc(waveStartX, py, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      phasorTime += 0.022;
+      requestAnimationFrame(drawPhasor);
+    }
+    drawPhasor();
+
+    // Klikalny wzór matematyczny
+    document.querySelectorAll(".f-term").forEach((term) => {
+      term.addEventListener("click", () => {
+        document.querySelectorAll(".f-term").forEach((t) => t.classList.remove("active"));
+        term.classList.add("active");
+        document.getElementById("formulaDesc").textContent = term.dataset.desc;
+      });
+    });
+
+    /* ================= SEKCJA 2: EPICYKLE 2D ================= */
+    const epiCanvas = document.getElementById("epicycleCanvas");
+    const sliderN = document.getElementById("sliderN");
+    const sliderEpiSpeed = document.getElementById("sliderEpiSpeed");
+    let currentWaveType = "square";
+    let showIdeal = true;
+    let epiTime = 0;
+    let epiPath = [];
+
+    document.querySelectorAll("#waveChips .chip").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#waveChips .chip").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentWaveType = btn.dataset.wave;
+        epiPath = [];
+      });
+    });
+
+    document.getElementById("toggleIdeal").addEventListener("click", (e) => {
+      showIdeal = !showIdeal;
+      e.target.classList.toggle("active", showIdeal);
+    });
+
+    document.getElementById("clearWaveBtn").addEventListener("click", () => {
+      epiPath = [];
+    });
+
+    function getHarmonicTerm(type, i) {
+      if (type === "square") {
+        const n = 2 * i + 1;
+        return { freq: n, amp: 4 / (n * Math.PI), phase: 0 };
+      }
+      if (type === "sawtooth") {
+        const n = i + 1;
+        const sign = n % 2 === 0 ? -1 : 1;
+        return { freq: n, amp: (2 * sign) / (n * Math.PI), phase: 0 };
+      }
+      if (type === "triangle") {
+        const n = 2 * i + 1;
+        const sign = i % 2 === 0 ? 1 : -1;
+        return { freq: n, amp: (8 * sign) / (n * n * Math.PI * Math.PI), phase: 0 };
+      }
+      // pulse
+      const n = i + 1;
+      return { freq: n, amp: 1.4 / Math.sqrt(n + 1), phase: Math.PI / 2 };
+    }
+
+    function evalIdealWave(type, phaseAngle, scaleR) {
+      const a = ((phaseAngle % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+      if (type === "square") return a < Math.PI ? -scaleR : scaleR;
+      if (type === "sawtooth") return -scaleR * (1 - a / Math.PI) * 0.85;
+      if (type === "triangle") {
+        const tri = a < Math.PI ? (2 * a) / Math.PI - 1 : 3 - (2 * a) / Math.PI;
+        return -scaleR * tri;
+      }
+      return 0;
+    }
+
+    function drawEpicycles() {
+      const { ctx, w, h } = fitCanvas(epiCanvas);
+      ctx.clearRect(0, 0, w, h);
+
+      const N = parseInt(sliderN.value, 10);
+      const spd = parseFloat(sliderEpiSpeed.value);
+      document.getElementById("valN").textContent = N;
+      document.getElementById("valEpiSpeed").textContent = `${spd.toFixed(1)}×`;
+
+      let x = Math.min(165, w * 0.25);
+      let y = h * 0.5;
+      const baseR = Math.min(72, w * 0.13);
+
+      for (let i = 0; i < N; i++) {
+        const prevX = x;
+        const prevY = y;
+        const { freq, amp, phase } = getHarmonicTerm(currentWaveType, i);
+        const radius = baseR * amp;
+
+        x += radius * Math.cos(freq * epiTime + phase);
+        y -= radius * Math.sin(freq * epiTime + phase);
+
+        ctx.strokeStyle = "rgba(56, 189, 248, 0.26)";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(prevX, prevY, Math.abs(radius), 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.strokeStyle = "rgba(241, 245, 249, 0.72)";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(prevX, prevY);
+        ctx.lineTo(x, y);
+        ctx.stroke();
+      }
+
+      epiPath.unshift({ y, t: epiTime });
+      if (epiPath.length > 420) epiPath.pop();
+
+      const waveX = Math.min(310, w * 0.45);
+
+      // Promień łączący
+      ctx.strokeStyle = "#ec4899";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(waveX, y);
+      ctx.stroke();
+
+      // Idealny kształt odniesienia
+      if (showIdeal && currentWaveType !== "pulse" && epiPath.length > 2) {
+        ctx.strokeStyle = "rgba(148, 163, 184, 0.28)";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        for (let i = 0; i < epiPath.length; i++) {
+          const px = waveX + i * 1.3;
+          if (px > w - 16) break;
+          const iy = h * 0.5 + evalIdealWave(currentWaveType, epiPath[i].t, baseR);
+          if (i === 0) ctx.moveTo(px, iy);
+          else ctx.lineTo(px, iy);
+        }
+        ctx.stroke();
+      }
+
+      // Wyrysowana suma harmonicznych
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      for (let i = 0; i < epiPath.length; i++) {
+        const px = waveX + i * 1.3;
+        if (px > w - 16) break;
+        if (i === 0) ctx.moveTo(px, epiPath[i].y);
+        else ctx.lineTo(px, epiPath[i].y);
+      }
+      ctx.stroke();
+
+      ctx.fillStyle = "#ec4899";
+      ctx.beginPath();
+      ctx.arc(x, y, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      epiTime += 0.025 * spd;
+      requestAnimationFrame(drawEpicycles);
+    }
+    drawEpicycles();
+
+    /* ================= SEKCJA 3: SYNTEZATOR I DŹWIĘK ================= */
+    const harmWeights = [1, 0, 0, 0, 0, 0, 0, 0];
+    const harmonicsGrid = document.getElementById("harmonicsGrid");
+    const harmSliders = [];
+    const harmLabels = [];
+
+    for (let i = 0; i < 8; i++) {
+      const col = document.createElement("div");
+      col.className = "harm-col";
+      col.innerHTML = `
+        <span>H${i + 1} (${(i + 1) * 220}Hz)</span>
+        <input type="range" min="0" max="1" step="0.05" value="${harmWeights[i]}" />
+        <strong>${harmWeights[i].toFixed(2)}</strong>
+      `;
+      const sl = col.querySelector("input");
+      const lb = col.querySelector("strong");
+      sl.addEventListener("input", () => {
+        harmWeights[i] = parseFloat(sl.value);
+        lb.textContent = harmWeights[i].toFixed(2);
+        updateAudioHarmonics();
+        drawSynth();
+      });
+      harmonicsGrid.appendChild(col);
+      harmSliders.push(sl);
+      harmLabels.push(lb);
+    }
+
+    const presets = {
+      sine: [1, 0, 0, 0, 0, 0, 0, 0],
+      square: [1, 0, 0.33, 0, 0.2, 0, 0.14, 0],
+      saw: [1, 0.5, 0.33, 0.25, 0.2, 0.17, 0.14, 0.12],
+      organ: [0.9, 0.7, 0.85, 0.4, 0.1, 0.5, 0.05, 0.3],
+    };
+
+    document.querySelectorAll("#synthPresets .chip").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#synthPresets .chip").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        const arr = presets[btn.dataset.preset];
+        arr.forEach((v, idx) => {
+          harmWeights[idx] = v;
+          harmSliders[idx].value = v;
+          harmLabels[idx].textContent = v.toFixed(2);
+        });
+        updateAudioHarmonics();
+        drawSynth();
+      });
+    });
+
+    const synthTimeCanvas = document.getElementById("synthTimeCanvas");
+    const synthSpecCanvas = document.getElementById("synthSpecCanvas");
+
+    function drawSynth() {
+      // Wykres czasowy
+      const tView = fitCanvas(synthTimeCanvas);
+      tView.ctx.clearRect(0, 0, tView.w, tView.h);
+      const midY = tView.h / 2;
+
+      tView.ctx.strokeStyle = "rgba(148, 163, 184, 0.2)";
+      tView.ctx.beginPath();
+      tView.ctx.moveTo(0, midY);
+      tView.ctx.lineTo(tView.w, midY);
+      tView.ctx.stroke();
+
+      tView.ctx.strokeStyle = "#38bdf8";
+      tView.ctx.lineWidth = 2.6;
+      tView.ctx.beginPath();
+      for (let x = 0; x <= tView.w; x += 2) {
+        const theta = (x / tView.w) * Math.PI * 4;
+        let sum = 0;
+        for (let h = 0; h < 8; h++) {
+          sum += harmWeights[h] * Math.sin((h + 1) * theta);
+        }
+        const y = midY - sum * (tView.h * 0.26);
+        if (x === 0) tView.ctx.moveTo(x, y);
+        else tView.ctx.lineTo(x, y);
+      }
+      tView.ctx.stroke();
+
+      // Widmo częstotliwości
+      const sView = fitCanvas(synthSpecCanvas);
+      sView.ctx.clearRect(0, 0, sView.w, sView.h);
+      const barW = (sView.w - 40) / 8;
+
+      for (let i = 0; i < 8; i++) {
+        const barH = harmWeights[i] * (sView.h - 52);
+        const bx = 24 + i * barW;
+        const by = sView.h - 28 - barH;
+
+        const grad = sView.ctx.createLinearGradient(0, by, 0, sView.h - 28);
+        grad.addColorStop(0, "#ec4899");
+        grad.addColorStop(1, "#a855f7");
+
+        sView.ctx.fillStyle = grad;
+        sView.ctx.fillRect(bx + 4, by, barW - 12, barH);
+
+        sView.ctx.fillStyle = "#94a3b8";
+        sView.ctx.font = "11px system-ui, sans-serif";
+        sView.ctx.fillText(`H${i + 1}`, bx + barW * 0.25, sView.h - 10);
+      }
+    }
+    drawSynth();
+    window.addEventListener("resize", drawSynth);
+
+    // Web Audio API
+    let audioCtx = null;
+    let oscList = [];
+    let gainList = [];
+    let isPlaying = false;
+    const audioBtn = document.getElementById("audioBtn");
+
+    function updateAudioHarmonics() {
+      if (!isPlaying || !audioCtx) return;
+      gainList.forEach((g, idx) => {
+        g.gain.setTargetAtTime(harmWeights[idx] * 0.08, audioCtx.currentTime, 0.03);
+      });
+    }
+
+    audioBtn.addEventListener("click", () => {
+      if (!isPlaying) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        oscList = [];
+        gainList = [];
+        for (let i = 0; i < 8; i++) {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = "sine";
+          osc.frequency.value = 220 * (i + 1);
+          gain.gain.value = harmWeights[i] * 0.08;
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          oscList.push(osc);
+          gainList.push(gain);
+        }
+        isPlaying = true;
+        audioBtn.textContent = "🔇 Wyłącz dźwięk";
+      } else {
+        oscList.forEach((o) => o.stop());
+        audioCtx.close();
+        isPlaying = false;
+        audioBtn.textContent = "🔊 Włącz dźwięk (220 Hz)";
+      }
+    });
+
+    /* ================= SEKCJA 5: MINI-QUIZ ================= */
+    document.querySelectorAll(".quiz-item").forEach((item) => {
+      const opts = item.querySelectorAll(".quiz-opt");
+      const fb = item.querySelector(".quiz-feedback");
+      opts.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          opts.forEach((o) => o.classList.remove("correct", "wrong"));
+          const isOk = btn.dataset.correct === "true";
+          btn.classList.add(isOk ? "correct" : "wrong");
+          fb.textContent = isOk
+            ? "Świetnie! Poprawna odpowiedź."
+            : "Spróbuj jeszcze raz — sprawdź wynik w laboratorium powyżej!";
+        });
+      });
+    });
+  </script>
+</body>
+</html>
